@@ -16,6 +16,6 @@ The maintainer authorizes sprint work through GitHub issues. For work handled by
 
 [Sprint board](https://github.com/orgs/finance-lab-project/projects/11/views/1) · [Sprint worker](https://github.com/finance-lab-project/finance-lab/blob/main/ops/agents/README.md) · [Release process](https://github.com/finance-lab-project/finance-lab#releases)
 
-## Project history
+## Development layout
 
-The earlier Java/Vaadin and PostgreSQL implementation is archived in the [application](https://github.com/finance-lab-project/app), [Budget module](https://github.com/finance-lab-project/budget) and [custom ORM](https://github.com/finance-lab-project/orm) repositories. The archived [Portfolio](https://github.com/finance-lab-project/portfolio) and [FIRE](https://github.com/finance-lab-project/fire) repositories preserve module plans from that iteration.
+The [repository decision](https://github.com/finance-lab-project/finance-lab/blob/main/docs/repository-boundaries.md) identifies the working locations for the React interface and Java Budget API.
