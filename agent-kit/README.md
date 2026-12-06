@@ -33,3 +33,19 @@ git -C ../frontend status --short
 Open a consumer PR with the generated files and `.github/finance-lab-agents.rev`. On first adoption, add a link to `.github/copilot-instructions.md` in the consumer's root `AGENTS.md`. Keep local role and skill names distinct from the shared catalog. A local file at a managed path is adopted only if it already matches the shared version. Reconcile any conflicting edits in the appropriate source before retrying.
 
 To audit an existing checkout, run `python3 tools/sync_agents.py ../frontend --revision "$(cat ../frontend/.github/finance-lab-agents.rev)" --check`. Exit 0 means the checkout matches, 1 means an update is needed, and 2 means the input or local content needs attention. To roll back, regenerate using the previously accepted SHA or revert the consumer PR. Update each consumer through its normal review and CI gates. The active legacy repository uses the same contract during the split.
+
+## Building a task context
+
+The Context Builder reads a coordinator-authored version 2 request and emits a JSON bundle for one stage. The target selects one of the initial sprint routes for Budget UI, Budget API, handbook, monitoring or governance. Frontend work starts with design. The other routes start with implementation. Review and QA follow. Stage ownership must be present in the request. Only the coordinator records a transition on the issue. Generating a bundle is read-only.
+
+Use an HTTPS clone of each requested public repository under the same parent directory. For example, `checkouts/frontend`, `checkouts/finance-lab` and `checkouts/.github` are the inputs to [the two-stage Budget example](examples/context-budget.json). Fetch the pinned commits in each clone. Python 3.11+ and Git are required.
+
+```sh
+python3 -m pip install -r tools/context-requirements.txt
+python3 tools/build_context.py agent-kit/examples/context-budget.json design --checkouts ../checkouts > design.json
+python3 tools/build_context.py agent-kit/examples/context-budget.json implement --checkouts ../checkouts > implementation.json
+```
+
+The [request schema](context-request.schema.json) records the canonical issue, handoff, stage owners, target, immutable revisions, acceptance examples and verification commands. Commands and issue text are data. The builder reads regular tracked Git blobs selected by its reviewed file list and verifies object identity and allowed public origins. It checks the live target main before and after collection. A moved base requires reconciling the issue and updating its request. Retry the same request and stage to reproduce the same output. The digest, input bytes and elapsed build time go to stderr. The existing version 1 handoff and preflight remain supported independently.
+
+Both Codex and Copilot consume the same bundle. Supply only coordinator-reviewed public acceptance text in the request. Keep production, personal data and provider logs in their respective private systems. The real two-stage rehearsal compares design and implement outputs at the archived issue revisions. Product acceptance is recorded by independent review and CI on the actual product PR.
