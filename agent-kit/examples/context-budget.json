@@ -1,0 +1,23 @@
+{
+  "version": 2,
+  "issue": "https://github.com/finance-lab-project/finance-lab/issues/235",
+  "handoff": "https://github.com/finance-lab-project/finance-lab/issues/235#issuecomment-7403664659",
+  "target": "frontend",
+  "assignments": {
+    "design": "Finance Lab design coordinator",
+    "implement": "OpenAI Codex"
+  },
+  "revisions": {
+    ".github": "d6f62a99df0c967a28040787b28fb63ff4af9891",
+    "finance-lab": "27c2cec8b35cb9fdef9e223e75791ab5cc57c45b",
+    "frontend": "ebbe762e8ef3baeb77e032d0c5b0ade2a6f78da0"
+  },
+  "acceptance": [
+    "Use the accepted March category-card layout and preserve missing versus zero carryover.",
+    "Show a one-click RU/EN language selector with visible keyboard focus."
+  ],
+  "verification": [
+    "Frontend locked package tests and build",
+    "390×844 and 1440×900 RU/EN review"
+  ]
+}
