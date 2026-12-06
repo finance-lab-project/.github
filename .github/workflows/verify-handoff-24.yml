@@ -1,0 +1,46 @@
+name: Verify live design and backend handoffs
+on:
+  push:
+    branches: [evidence/design-handoff-24]
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
+        with:
+          persist-credentials: false
+      - name: Prepare validator
+        run: |
+          python3 -m venv "$RUNNER_TEMP/context"
+          "$RUNNER_TEMP/context/bin/python" -m pip install -q -r tools/context-requirements.txt
+      - name: Verify live routing and byte-identical retry
+        run: |
+          "$RUNNER_TEMP/context/bin/python" - <<'PY'
+          import hashlib
+          import json
+          import subprocess
+          import sys
+
+          for target, stages in [("frontend", ("design", "implement", "review", "qa")), ("backend", ("implement",))]:
+              for stage in stages:
+                  args = [sys.executable, "tools/build_context.py", f"agent-kit/examples/live-{target}-24.json", stage]
+                  first = subprocess.run(args, capture_output=True)
+                  if first.returncode:
+                      sys.exit(first.stderr.decode())
+                  retry = subprocess.run(args, capture_output=True)
+                  if retry.returncode:
+                      sys.exit(retry.stderr.decode())
+                  result = json.loads(first.stdout)
+                  receipt = json.loads(first.stderr)
+                  assert first.stdout == retry.stdout
+                  assert receipt["sha256"] == hashlib.sha256(first.stdout).hexdigest()
+                  assert receipt["sha256"] == json.loads(retry.stderr)["sha256"]
+                  assert result["request"]["target"] == target
+                  print(json.dumps({"issue": result["request"]["issue"], "stage": stage, "owner": result["owner"],
+                                    "next": result["next_stage"], "track": result["track"],
+                                    "revisions": result["request"]["revisions"], **receipt,
+                                    "byte_identical_retry": True}), flush=True)
+          PY

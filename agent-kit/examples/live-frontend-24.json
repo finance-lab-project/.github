@@ -1,0 +1,24 @@
+{
+  "version": 2,
+  "issue": "https://github.com/finance-lab-project/frontend/issues/24",
+  "handoff": "https://github.com/finance-lab-project/frontend/issues/24#issuecomment-7456344589",
+  "target": "frontend",
+  "assignments": {
+    "design": "Finance Lab design coordinator",
+    "implement": "OpenAI Codex",
+    "review": "Independent technical reviewer",
+    "qa": "Finance Lab QA"
+  },
+  "revisions": {
+    ".github": "132339e83e7c1581b39ed853ee373a358bf890f1",
+    "frontend": "ef33ab37f85b15d4456aa3fe1f111e3adf71f6ec",
+    "finance-lab": "27c2cec8b35cb9fdef9e223e75791ab5cc57c45b"
+  },
+  "acceptance": [
+    "Verify the accepted category card example and design lineage through the same issue and PR.",
+    "Recover a requested change on the original branch and preserve exact-head technical and CI acceptance."
+  ],
+  "verification": [
+    "Compare the original issue, first rejected head, corrected head and green merged revision."
+  ]
+}

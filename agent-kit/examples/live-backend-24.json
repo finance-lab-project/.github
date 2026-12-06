@@ -1,0 +1,22 @@
+{
+  "version": 2,
+  "issue": "https://github.com/finance-lab-project/backend/issues/4",
+  "handoff": "https://github.com/finance-lab-project/backend/issues/4#issuecomment-7456112688",
+  "target": "backend",
+  "assignments": {
+    "implement": "OpenAI Codex",
+    "review": "Independent technical reviewer"
+  },
+  "revisions": {
+    ".github": "132339e83e7c1581b39ed853ee373a358bf890f1",
+    "backend": "cd6dbb9727436c74d354fc1510be54169bb921df",
+    "frontend": "ef33ab37f85b15d4456aa3fe1f111e3adf71f6ec"
+  },
+  "acceptance": [
+    "Read category totals without creating rollover rows or exposing another owner.",
+    "Preserve the distinction between unknown and known zero carryover."
+  ],
+  "verification": [
+    "Check backend#15 primary owner, protected verify and exact reviewed revision."
+  ]
+}
