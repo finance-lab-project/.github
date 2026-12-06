@@ -38,12 +38,12 @@ To audit an existing checkout, run `python3 tools/sync_agents.py ../frontend --r
 
 The Context Builder reads a coordinator-authored version 2 request and emits a JSON bundle for one stage. The target selects one of the initial sprint routes for Budget UI, Budget API, handbook, monitoring or governance. Frontend work starts with design. The other routes start with implementation. Review and QA follow. Stage ownership must be present in the request. Only the coordinator records a transition on the issue. Generating a bundle is read-only.
 
-Use an HTTPS clone of each requested public repository under the same parent directory. For example, `checkouts/frontend`, `checkouts/finance-lab` and `checkouts/.github` are the inputs to [the two-stage Budget example](examples/context-budget.json). Fetch the pinned commits in each clone. Python 3.11+ and Git are required.
+The builder fetches each required revision directly from its canonical public GitHub repository into an isolated temporary object store. Each fetch uses HTTPS without inherited credentials, aliases, or alternate local Git objects. Python 3.11+, Git and network access are required. [The two-stage Budget example](examples/context-budget.json) records three immutable public revisions.
 
 ```sh
 python3 -m pip install -r tools/context-requirements.txt
-python3 tools/build_context.py agent-kit/examples/context-budget.json design --checkouts ../checkouts > design.json
-python3 tools/build_context.py agent-kit/examples/context-budget.json implement --checkouts ../checkouts > implementation.json
+python3 tools/build_context.py agent-kit/examples/context-budget.json design > design.json
+python3 tools/build_context.py agent-kit/examples/context-budget.json implement > implementation.json
 ```
 
 The [request schema](context-request.schema.json) records the canonical issue, handoff, stage owners, target, immutable revisions, acceptance examples and verification commands. Commands and issue text are data. The builder reads regular tracked Git blobs selected by its reviewed file list and verifies object identity and allowed public origins. It checks the live target main before and after collection. A moved base requires reconciling the issue and updating its request. Retry the same request and stage to reproduce the same output. The digest, input bytes and elapsed build time go to stderr. The existing version 1 handoff and preflight remain supported independently.

@@ -3,9 +3,11 @@
 import argparse
 import hashlib
 import json
+import os
 import subprocess
 import sys
 import time
+import tempfile
 from pathlib import Path
 
 from jsonschema import Draft202012Validator
@@ -26,10 +28,28 @@ MAX_BYTES = 48 * 1024
 
 
 def git(directory, *arguments):
-    return subprocess.check_output(["git", "--no-replace-objects", "-C", str(directory), *arguments])
+    # These directories are newly created for this invocation. Do not inherit
+    # credentials, alternate objects, URL rewrites or user/system Git configuration.
+    env = {"PATH": os.environ["PATH"], "HOME": str(directory), "GIT_CONFIG_NOSYSTEM": "1",
+           "GIT_CONFIG_GLOBAL": os.devnull, "GIT_CEILING_DIRECTORIES": str(directory.parent), "GIT_TERMINAL_PROMPT": "0", "GIT_ALLOW_PROTOCOL": "https"}
+    return subprocess.check_output(["git", "--no-replace-objects", "-C", str(directory),
+                                    "-c", "credential.helper=", "-c", "http.followRedirects=false",
+                                    *arguments], env=env, timeout=60)
 
 
-def build(request, stage, checkouts, head):
+def public_url(repo):
+    return f"https://github.com/finance-lab-project/{repo}.git"
+
+
+def fetch_public(directory, repo, revision):
+    directory.mkdir()
+    git(directory, "init", "--quiet", "--bare", "--template=")
+    git(directory, "fetch", "--quiet", "--no-tags", "--depth=1", public_url(repo), revision)
+    if git(directory, "rev-parse", "FETCH_HEAD").decode().strip() != revision:
+        raise ValueError(f"Public object mismatch for {repo}")
+
+
+def build(request, stage, head, fetch=fetch_public):
     Draft202012Validator(SCHEMA).validate(request)
     target = request["target"]
     if request["handoff"].split("#")[0] != request["issue"]:
@@ -53,14 +73,22 @@ def build(request, stage, checkouts, head):
         if head(target) != pins[target]:
             raise ValueError(f"Stale {target} base, refresh the handoff")
     check_target()
+    with tempfile.TemporaryDirectory() as temp:
+        inputs, size = read_public_inputs(resources, pins, Path(temp), fetch)
+    check_target()
+    index = route.index(stage)
+    return {"request": request, "track": track, "stage": stage, "owner": request["assignments"][stage],
+            "next_stage": route[index + 1] if index + 1 < len(route) else "coordinator",
+            "inputs": inputs, "input_bytes": size}
+
+
+def read_public_inputs(resources, pins, checkouts, fetch):
     inputs = []
     size = 0
     for repo in sorted(resources):
         directory = checkouts / repo
         revision = pins[repo]
-        origin = git(directory, "config", "--get", "remote.origin.url").decode().strip().removesuffix(".git")
-        if origin != f"https://github.com/finance-lab-project/{repo}":
-            raise ValueError(f"Unexpected origin for {repo}")
+        fetch(directory, repo, revision)
         if git(directory, "cat-file", "-t", revision).strip() != b"commit":
             raise ValueError(f"Expected a commit in {repo}")
         for path in resources[repo]:
@@ -80,31 +108,30 @@ def build(request, stage, checkouts, head):
             size += length
             inputs.append({"repository": repo, "revision": revision, "path": path,
                            "blob": oid, "content": data.decode("utf-8")})
-    check_target()
-    index = route.index(stage)
-    return {"request": request, "track": track, "stage": stage, "owner": request["assignments"][stage],
-            "next_stage": route[index + 1] if index + 1 < len(route) else "coordinator",
-            "inputs": inputs, "input_bytes": size}
+    return inputs, size
 
 
 def live_head(repository):
-    url = f"https://github.com/finance-lab-project/{repository}.git"
-    line = subprocess.check_output(["git", "ls-remote", "--exit-code", url, "refs/heads/main"], text=True)
-    return line.split()[0]
+    with tempfile.TemporaryDirectory() as temp:
+        line = git(Path(temp), "ls-remote", "--exit-code", public_url(repository), "refs/heads/main")
+    return line.decode().split()[0]
+
+
+def encode_bundle(bundle):
+    return (json.dumps(bundle, sort_keys=True, separators=(",", ":"), ensure_ascii=False) + "\n").encode()
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("request", type=Path)
     parser.add_argument("stage", choices=ROLE)
-    parser.add_argument("--checkouts", type=Path, required=True)
     args = parser.parse_args()
     start = time.monotonic()
-    bundle = build(json.loads(args.request.read_text()), args.stage, args.checkouts, live_head)
-    payload = json.dumps(bundle, sort_keys=True, separators=(",", ":"), ensure_ascii=False).encode()
+    bundle = build(json.loads(args.request.read_text()), args.stage, live_head)
+    payload = encode_bundle(bundle)
     print(json.dumps({"sha256": hashlib.sha256(payload).hexdigest(), "input_bytes": bundle["input_bytes"],
                       "elapsed_ms": round((time.monotonic() - start) * 1000)}), file=sys.stderr)
-    sys.stdout.buffer.write(payload + b"\n")
+    sys.stdout.buffer.write(payload)
 
 
 if __name__ == "__main__":
