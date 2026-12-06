@@ -52,7 +52,7 @@ def sync(target, revision, check):
         expected = new.get(path)
         if actual == expected:
             continue
-        if actual is not None and actual != old.get(path):
+        if actual != old.get(path):
             raise ValueError(f"Local content differs at {path}. Reconcile it before updating.")
         changes[path] = expected
     pin_value = (revision + "\n").encode()

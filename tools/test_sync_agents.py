@@ -70,6 +70,23 @@ class CatalogTest(unittest.TestCase):
         self.assertEqual(self.local.read_text(), "# Domain-specific guidance\n")
         self.sync("--revision", self.v1, "--check")
 
+    def test_upgrade_preserves_local_deletion_and_entire_previous_revision(self):
+        self.sync()
+        deleted = self.target / ".github/agents/finance-analyst.agent.md"
+        deleted.unlink()
+        source_skill = self.source / "skills/finance-handoff/SKILL.md"
+        installed_skill = self.target / ".agents/skills/finance-handoff/SKILL.md"
+        original = installed_skill.read_bytes()
+        source_skill.write_bytes(original + b"\nUpdated upstream\n")
+        revision = self.commit()
+
+        for mode in (["--check"], []):
+            with self.subTest(mode=mode):
+                self.sync("--revision", revision, *mode, status=2)
+                self.assertFalse(deleted.exists())
+                self.assertEqual(installed_skill.read_bytes(), original)
+                self.assertEqual((self.target / ".github/finance-lab-agents.rev").read_text().strip(), self.v1)
+
     def test_foreign_content_and_symlinks_are_preserved(self):
         file = self.target / ".github/copilot-instructions.md"
         file.parent.mkdir()
