@@ -9,7 +9,7 @@ Edit shared profiles in `agents/`, the working agreement in `agent-kit/instructi
 | Environment | `finance-preflight` | Available checks, fixture revision and any missing prerequisite |
 | Analysis and UI design | `finance-analyst`, `finance-designer` | Synthetic acceptance examples and accepted UI references when applicable |
 | Implementation | `finance-implementer` | Tested draft PR and exact head |
-| Independent review and QA | `finance-reviewer`, `finance-review`, `finance-qa` | Separate Codex and Copilot reviews after draft removal, with test results for Anton’s merge decision |
+| Independent review and QA | `finance-reviewer`, `finance-review`, `finance-qa` | One Codex or Copilot review of the latest commit after draft removal, with test results for Anton’s merge decision |
 | Release and observability | `finance-devops` and the named operator | Build, artifact, operator handoff and release evidence |
 
 ## Using the files
