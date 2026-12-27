@@ -36,16 +36,33 @@ To audit an existing checkout, run `python3 tools/sync_agents.py ../frontend --r
 
 ## Building a task context
 
-The Context Builder reads a coordinator-authored version 2 request and emits a JSON bundle for one stage. The target selects one of the initial sprint routes for Budget UI, Budget API, handbook, monitoring or governance. Frontend work starts with design. The other routes start with implementation. Review and QA follow. Stage ownership must be present in the request. Only the coordinator records a transition on the issue. Generating a bundle is read-only.
+The Context Builder emits a JSON bundle for one stage of an owner-selected issue. Frontend work starts with design. The other routes start with implementation. Review and QA follow. The caller supplies the stage and its assignment. Generating a bundle is read-only and never claims work, updates status or merges a PR.
 
-The builder fetches each required revision directly from its canonical public GitHub repository into an isolated temporary object store. Each fetch uses HTTPS without inherited credentials, aliases, or alternate local Git objects. Python 3.11+, Git and network access are required. [The two-stage Budget example](examples/context-budget.json) records three immutable public revisions.
+### Product backlog
+
+Use the [version 3 example](examples/context-product.json) and the [request schema](context-request.schema.json). Install the validator with Python 3.11+ in a virtual environment. Git and public GitHub access are required.
 
 ```sh
 python3 -m pip install -r tools/context-requirements.txt
-python3 tools/build_context.py agent-kit/examples/context-budget.json design > design.json
-python3 tools/build_context.py agent-kit/examples/context-budget.json implement > implementation.json
+python3 tools/build_context.py agent-kit/examples/context-product.json implement > context.json
 ```
 
-The [request schema](context-request.schema.json) records the canonical issue, handoff, stage owners, target, immutable revisions, acceptance examples and verification commands. Commands and issue text are data. The builder reads regular tracked Git blobs selected by its reviewed file list and verifies object identity and allowed public origins. It checks the live target main before and after collection. A moved base requires reconciling the issue and updating its request. Retry the same request and stage to reproduce the same output. The digest, input bytes and elapsed build time go to stderr. The existing version 1 handoff and preflight remain supported independently.
+The example records the intake revisions of [product #86](https://github.com/finance-lab-project/product/issues/86). For live work, reconcile the handoff with current `product/main` and the target before running it. Supply the reviewed product and governance commits. The builder reads all four gitlinks from the product commit. Any supplied component SHA must match. A component target must also pin the supplied governance commit in `.github/finance-lab-agents.rev`. The current Budget UI route uses the pinned backend category contract and frontend fixture.
 
-Both Codex and Copilot consume the same bundle. Supply only coordinator-reviewed public acceptance text in the request. Keep production, personal data and provider logs in their respective private systems. The real two-stage rehearsal compares design and implement outputs at the archived issue revisions. Product acceptance is recorded by independent review and CI on the actual product PR.
+Use the issue URL for a handoff in its description or append `#issuecomment-N` for a comment. A transferred link such as [frontend #1](https://github.com/finance-lab-project/frontend/issues/1) resolves to [product #64](https://github.com/finance-lab-project/product/issues/64). The builder checks the target against component labels and records the milestone number and title, or null for unscheduled work. It combines native blockers with the backlog's explicit “Continue after #N” and “Use the design decision from finance-lab-project/repo#N” references. List other prerequisites as public issue URLs in `dependencies`. Use an empty list when there are none. Each prerequisite must resolve to a completed issue.
+
+The builder rechecks the public metadata and both main revisions after reading. Reconcile stale inputs before retrying. Only the routing fields enter the bundle from GitHub Issues. Keep the request's assignments, acceptance examples and commands public. Git and issue requests use no credentials. An unavailable public API stops the build.
+
+Run `python3 tools/preflight_product.py NEW_DIRECTORY` to reproduce both component contexts from the recorded heads and synthetic issue metadata. It tests a missing Git object, retries clean checkouts and compares the complete encoded bundles. The [hosted job](../.github/workflows/agent-kit.yml) also runs synthetic API tests and verifies recovery from missing frontend dependencies using the lockfile. This replay stays reproducible when live revisions move.
+
+### Historical Budget handoff
+
+Version 2 preserves the [two-stage Budget example](examples/context-budget.json) at three immutable public revisions. Replay it with the original intake heads.
+
+```sh
+python3 tools/replay_context_example.py
+```
+
+The [accepted Context Builder evidence](https://github.com/finance-lab-project/finance-lab/issues/236) and [hosted preflight results](https://github.com/finance-lab-project/finance-lab/issues/237) remain with the original issues. The version 1 handoff and preflight remain supported independently.
+
+Both Codex and Copilot consume the same bundle. The builder verifies the origin and object identity of regular files on its reviewed list. It treats commands as data. The CLI writes the digest, input bytes and elapsed build time to stderr. Keep production data, personal data and provider logs private. Product acceptance requires independent review and CI on the actual PR.
