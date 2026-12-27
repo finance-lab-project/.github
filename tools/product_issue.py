@@ -38,10 +38,9 @@ def issue_path(url):
     return url[len(WEB):]
 
 
-def checked_issue(data, repositories):
-    path = issue_path(data["html_url"])
-    if ("pull_request" in data or path.split("/")[0] not in repositories
-            or path.split("/")[-1] != str(data["number"])):
+def checked_issue(data, *, product_only=False):
+    repo, _, number = issue_path(data["html_url"]).split("/")
+    if "pull_request" in data or (product_only and repo != "product") or number != str(data["number"]):
         raise ValueError("Unexpected issue destination")
     return data["html_url"]
 
@@ -52,7 +51,7 @@ def dependencies(issue, declared, read):
     urls = set(declared)
     if total:
         blockers = read(f"{API}product/issues/{issue['number']}/dependencies/blocked_by?per_page=100")
-        native = {checked_issue(item, {"product", "finance-lab"}) for item in blockers}
+        native = {checked_issue(item) for item in blockers}
         if len(native) != total:
             raise ValueError("Incomplete dependency list")
         urls.update(native)
@@ -69,7 +68,7 @@ def dependencies(issue, declared, read):
     accepted = set()
     for url in sorted(urls):
         dependency = read(API + issue_path(url))
-        canonical = checked_issue(dependency, {"product", "finance-lab"})
+        canonical = checked_issue(dependency)
         if (canonical == issue["html_url"] or dependency["state"] != "closed"
                 or dependency["state_reason"] != "completed"):
             raise ValueError("A required dependency is not completed")
@@ -79,10 +78,10 @@ def dependencies(issue, declared, read):
 
 def resolve_issue(request, read=github):
     issue = read(API + issue_path(request["issue"]))
-    canonical = checked_issue(issue, {"product"})
+    canonical = checked_issue(issue, product_only=True)
     handoff = request["handoff"].split("#")[0]
     if handoff not in (request["issue"], canonical):
-        if checked_issue(read(API + issue_path(handoff)), {"product"}) != canonical:
+        if checked_issue(read(API + issue_path(handoff)), product_only=True) != canonical:
             raise ValueError("Handoff belongs to another issue")
     labels = sorted(label["name"] for label in issue["labels"] if label["name"].startswith("component:"))
     if not labels or any(label.removeprefix("component:") not in COMPONENTS for label in labels):

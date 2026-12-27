@@ -84,6 +84,32 @@ class ProductTest(unittest.TestCase):
         self.request["target"] = "backend"
         self.assertEqual(self.run_context()["track"], "budget-api")
 
+    def test_declared_and_native_dependencies_accept_public_component_issues(self):
+        self.issue["body"] = ""
+        repos = ("backend", "frontend", "docs", "observability", ".github")
+        for repo in repos:
+            path = f"{repo}/issues/85"
+            self.data[API + path] = {**self.done, "html_url": WEB + path}
+        urls = sorted(f"{WEB}{repo}/issues/85" for repo in repos)
+        self.request["dependencies"] = urls
+        self.assertEqual(self.run_context()["dependencies"], urls)
+
+        self.request["dependencies"] = []
+        self.issue["issue_dependencies_summary"]["total_blocked_by"] = len(repos)
+        self.data[API + "product/issues/64/dependencies/blocked_by?per_page=100"] = [
+            self.data[f"{API}{repo}/issues/85"] for repo in repos
+        ]
+        self.assertEqual(self.run_context()["dependencies"], urls)
+
+    def test_dependency_destination_rejects_self_pull_request_and_unknown_repo(self):
+        self.request["dependencies"] = [WEB + "backend/issues/85"]
+        for change in ({"number": 64, "html_url": self.issue["html_url"]},
+                       {"html_url": WEB + "backend/issues/85", "pull_request": {}},
+                       {"html_url": WEB + "private-example/issues/85"}):
+            self.data[API + "backend/issues/85"] = {**self.done, **change}
+            with self.subTest(change=change), self.assertRaises(ValueError):
+                self.run_context()
+
     def test_missing_open_cancelled_and_incomplete_dependencies(self):
         self.issue["issue_dependencies_summary"]["total_blocked_by"] = 1
         blockers = API + "product/issues/64/dependencies/blocked_by?per_page=100"
