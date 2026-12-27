@@ -7,11 +7,15 @@ permissions:
   contents: read
 jobs:
   verify-agent-kit:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           persist-credentials: false
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
+        with:
+          python-version: '3.14.5'
       - name: Install Context Builder schema validator
         run: |
           python3 -m venv "$RUNNER_TEMP/context-venv"
@@ -20,3 +24,32 @@ jobs:
       - run: python3 -m unittest discover -s tools -v
       - name: Replay two historical stages using pinned public Git objects
         run: python3 tools/replay_context_example.py
+      - name: Reproduce product contexts and recover clean component checkouts
+        run: python3 tools/preflight_product.py "$RUNNER_TEMP/components"
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6
+        with:
+          distribution: temurin
+          java-version: '25.0.5+8'
+          overwrite-settings: false
+      - name: Verify the synthetic Budget API with Maven 3.9.11
+        working-directory: ${{ runner.temp }}/components/backend
+        run: |
+          archive="$RUNNER_TEMP/maven.tar.gz"
+          curl --fail --silent --show-error --retry 3 -o "$archive" https://repo.maven.apache.org/maven2/org/apache/maven/apache-maven/3.9.11/apache-maven-3.9.11-bin.tar.gz
+          echo "bcfe4fe305c962ace56ac7b5fc7a08b87d5abd8b7e89027ab251069faebee516b0ded8961445d6d91ec1985dfe30f8153268843c89aa392733d1a3ec956c9978  $archive" | sha512sum -c -
+          tar -xzf "$archive" -C "$RUNNER_TEMP"
+          "$RUNNER_TEMP/apache-maven-3.9.11/bin/mvn" -B -ntp -Dtest=BudgetCategoriesApiTest,BudgetIncomeApiTest test
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: '24.22.3'
+          package-manager-cache: false
+      - name: Detect missing dependencies and build the locked frontend
+        working-directory: ${{ runner.temp }}/components/frontend
+        run: |
+          test "$(npm --version)" = 11.19.1
+          node -e "require('node:assert').throws(() => require.resolve('./node_modules/vite/package.json'), {code: 'MODULE_NOT_FOUND'})"
+          npm ci --no-audit --no-fund
+          test -x node_modules/.bin/vite
+          npm run build
+          node --test tests/tokens.test.mjs
+          test -s dist/index.html

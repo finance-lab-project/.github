@@ -1,0 +1,22 @@
+{
+  "version": 3,
+  "issue": "https://github.com/finance-lab-project/product/issues/86",
+  "handoff": "https://github.com/finance-lab-project/product/issues/86",
+  "target": ".github",
+  "assignments": {"implement": "OpenAI Codex"},
+  "revisions": {
+    "product": "470e6b5772c68adb255ce105cc536899066a8c52",
+    "backend": "605d3333dbaa0f5d5aa7a2c706b5f1b18aa4d0ec",
+    "frontend": "bbdb65978116b41c9b6d6452539de31eab902b66",
+    ".github": "d2f087fe05acbba2b782d78e9fd7a4e38439fdc4"
+  },
+  "dependencies": ["https://github.com/finance-lab-project/product/issues/85"],
+  "acceptance": [
+    "Resolve public product metadata and accepted component revisions.",
+    "Reproduce the context after a failed checkout without claiming work."
+  ],
+  "verification": [
+    "python3 -m unittest discover -s tools -v",
+    "Agent catalog hosted preflight with the synthetic March fixture"
+  ]
+}

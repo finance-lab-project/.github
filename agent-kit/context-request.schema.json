@@ -13,13 +13,34 @@
     "handoff",
     "assignments"
   ],
-  "properties": {
-    "version": {
-      "const": 2
-    },
+  "$defs": {
     "issue": {
       "type": "string",
       "pattern": "^https://github\\.com/finance-lab-project/(?:\\.github|finance-lab|backend|frontend|docs|observability|product)/issues/[1-9][0-9]*$"
+    }
+  },
+  "if": {"properties": {"version": {"const": 3}}},
+  "then": {
+    "required": ["dependencies"],
+    "properties": {
+      "revisions": {"required": ["product", ".github"], "properties": {"finance-lab": false}}
+    }
+  },
+  "else": {
+    "properties": {
+      "dependencies": false,
+      "revisions": {"properties": {"product": false}},
+      "handoff": {"pattern": "#issuecomment-[1-9][0-9]*$"}
+    }
+  },
+  "properties": {
+    "version": {"enum": [2, 3]},
+    "issue": {"$ref": "#/$defs/issue"},
+    "dependencies": {
+      "type": "array",
+      "items": {"$ref": "#/$defs/issue"},
+      "uniqueItems": true,
+      "maxItems": 30
     },
     "target": {
       "enum": [
@@ -35,6 +56,10 @@
       "minProperties": 1,
       "additionalProperties": false,
       "properties": {
+        "product": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{40}$"
+        },
         ".github": {
           "type": "string",
           "pattern": "^[0-9a-f]{40}$"
@@ -83,7 +108,7 @@
     },
     "handoff": {
       "type": "string",
-      "pattern": "^https://github\\.com/finance-lab-project/(?:\\.github|finance-lab|backend|frontend|docs|observability|product)/issues/[1-9][0-9]*#issuecomment-[1-9][0-9]*$"
+      "pattern": "^https://github\\.com/finance-lab-project/(?:\\.github|finance-lab|backend|frontend|docs|observability|product)/issues/[1-9][0-9]*(?:#issuecomment-[1-9][0-9]*)?$"
     },
     "assignments": {
       "type": "object",
