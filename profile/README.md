@@ -12,4 +12,4 @@ Start with one [product issue](https://github.com/finance-lab-project/product/is
 
 Anton selects work and merges after passing checks and independent Codex or Copilot review of the current revision. He makes a separate [release decision](https://github.com/finance-lab-project/product#product-releases). The [v0.5.0 release](https://github.com/finance-lab-project/backend/releases/tag/v0.5.0) remains in backend.
 
-Report vulnerabilities through the [private reporting form](https://github.com/finance-lab-project/finance-lab/security/advisories/new). Use synthetic data in public examples.
+Report vulnerabilities through the [private reporting form](https://github.com/finance-lab-project/product/security/advisories/new). Use synthetic data in public examples.
